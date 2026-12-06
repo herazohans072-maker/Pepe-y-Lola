@@ -1,0 +1,37 @@
+{
+  "id": "./",
+  "name": "Pepe y Lola · Reel Maker",
+  "short_name": "Pepe y Lola",
+  "description": "Crea videos animados 3D de chistes, cuentos y cosas de la vida con voces de ElevenLabs y guiones de Claude, listos para Facebook Reels.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120e1f",
+  "theme_color": "#120e1f",
+  "lang": "es",
+  "categories": [
+    "entertainment",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
