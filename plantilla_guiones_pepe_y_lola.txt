@@ -1,0 +1,33 @@
+// PLANTILLA DE GUIONES · Pepe y Lola
+// Las líneas que empiezan con // son comentarios: la app las ignora.
+// Numera cada guion (1.  2.  Guion 3  ...). Todo lo que empieza con @ es opcional.
+// P: es Pepe y L: es Lola. Entre paréntesis puedes poner la emoción: (sorprendido) (feliz) (triste) (enojado) (pensando) (asustado) (avergonzado) (emocionado)
+// Al final de una línea, entre llaves, un efecto de sonido: {boing} {sorpresa} {golpe} {ding} {pop} {trombone} {grillos} {rimshot} {risa_corta}
+
+1. Los problemas
+@ambiente escuela
+@gancho ¿POR QUÉ ESTABA TRISTE EL LIBRO?
+@final rimshot_risa
+@descripcion 📚 Un chiste clásico que no falla.
+¿Tú también has tenido muchos problemas? Cuéntanos 👇
+@hashtags #Chistes #HumorCristiano #PepeYLola #Risas
+@comentario ¿Quién en tu casa odiaba las matemáticas?
+P: Lola, ¿sabes por qué el libro de matemáticas estaba triste? <break time="1s" />
+L (pensando): No, ¿por qué?
+P (feliz): ¡Porque tenía muchos problemas! {boing}
+L: ¡Ay, Pepe, qué malo eres!
+
+2. La cebra
+L: Pepe, ¿cuál es el animal más antiguo?
+P: Mmm... ¿el dinosaurio?
+L (sorprendida): ¡No! ¡La cebra!
+P: ¿Por qué?
+L (feliz): ¡Porque está en blanco y negro!
+
+3. Mensaje de Dios
+@ambiente iglesia
+@final risa
+L: Pepe, ¿por qué tienes el celular en la mano en pleno culto?
+P: Es que me llegó un mensaje de Dios.
+L (pensando): ¿Ah sí? ¿Y qué decía?
+P: Pepe, <break time="0.6s" /> apaga el teléfono.

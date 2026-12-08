@@ -91,6 +91,15 @@ details{margin-top:8px}summary{font-size:12px;color:#bda8ff;cursor:pointer}
   </div>
 
   <div class="card">
+    <h2>📄 Subir guiones desde un archivo (sin gastar Claude)</h2>
+    <input type="file" id="fileScripts" accept=".txt,.md,text/plain" style="display:none">
+    <div class="row"><button class="sec" id="btnPick">📂 Elegir archivo .txt</button><button class="sec" id="btnTemplate">⬇ Bajar plantilla de ejemplo</button></div>
+    <div class="hint" id="fileInfo">Ningún archivo cargado.</div>
+    <div class="row" style="margin-top:8px"><button class="sec" id="btnFileQueue" disabled>📥 Cargar a la cola</button><button id="btnFileGo" disabled>🚀 Cargar y producir</button></div>
+    <div class="hint">Numera cada guion (<b>1.</b>, <b>2.</b>, <b>Guion 3</b>…) y escribe <b>P:</b> para Pepe y <b>L:</b> para Lola. Se hacen en orden, uno por uno. Todo lo demás es opcional: la app completa el ambiente, la portada y los textos de Facebook. Baja la plantilla para ver todas las opciones.</div>
+  </div>
+
+  <div class="card">
     <h2>📥 Cola pendiente: <span id="pendN">0</span></h2>
     <button class="sec" id="btnCont">▶ Continuar pendientes</button>
     <details><summary>Pegar un guion manual (opcional)</summary>
@@ -134,6 +143,8 @@ details{margin-top:8px}summary{font-size:12px;color:#bda8ff;cursor:pointer}
     <h2>📖 Memoria de la página</h2>
     <div class="hint" style="margin:0 0 6px">Claude lee esto en cada pedido. Aquí defines de qué trata la página, el tono y la personalidad de Pepe y Lola. Además recuerda solo los títulos anteriores (para no repetir) y los que marques con ★.</div>
     <textarea id="memoria" style="min-height:330px"></textarea>
+    <label>Hashtags por defecto (para guiones subidos sin hashtags)</label>
+    <input id="tagsDef" placeholder="#Humor #Chistes #PepeYLola">
     <button class="sec" id="btnMemReset" style="margin-top:8px">Restaurar memoria por defecto</button>
   </div>
   <div class="card">
@@ -208,10 +219,10 @@ FORMATO: el primer segundo tiene que enganchar. El remate va al final. Frases co
 LLAMADA A LA ACCIÓN: invitar a comentar, etiquetar a alguien o compartir con quien lo necesite.`;
 
 /* =================== ajustes =================== */
-const SET_IDS=['claudeKey','claudeModel','elevenKey','elevenModel','voiceP','voiceL','memoria','quality','gap','sfxOn','sfxVol','musicMode','musicVol','style'];
-const DEFAULTS={voiceP:'rXI8ZNc3ZIKyGcQPbQMl',voiceL:'nbcvT3C2tyOd2OsRAtUf',claudeModel:'claude-sonnet-5-5',elevenModel:'eleven_multilingual_v2',quality:'720',gap:'0.3',sfxOn:'1',sfxVol:'70',musicMode:'eleven',musicVol:'60',style:'3d',memoria:MEMORIA_DEF};
+const SET_IDS=['claudeKey','claudeModel','elevenKey','elevenModel','voiceP','voiceL','memoria','quality','gap','sfxOn','sfxVol','musicMode','musicVol','style','tagsDef'];
+const DEFAULTS={tagsDef:'#Humor #Chistes #PepeYLola #Risas #ReelsFacebook',voiceP:'rXI8ZNc3ZIKyGcQPbQMl',voiceL:'nbcvT3C2tyOd2OsRAtUf',claudeModel:'claude-sonnet-5-5',elevenModel:'eleven_multilingual_v2',quality:'720',gap:'0.3',sfxOn:'1',sfxVol:'70',musicMode:'eleven',musicVol:'60',style:'3d',memoria:MEMORIA_DEF};
 function loadSettings(){for(const id of SET_IDS){const v=ls.get('rm2_'+id);$(id).value=(v!==null&&v!=='')?v:(DEFAULTS[id]||'')}}
-const S=()=>({claudeKey:$('claudeKey').value.trim(),claudeModel:$('claudeModel').value,elevenKey:$('elevenKey').value.trim(),elevenModel:$('elevenModel').value,voiceP:$('voiceP').value.trim(),voiceL:$('voiceL').value.trim(),memoria:$('memoria').value,quality:$('quality').value,gap:Math.max(0,parseFloat($('gap').value)||0),sfxOn:$('sfxOn').value==='1',sfxVol:(v=>isNaN(v)?70:clamp(v,0,100))(parseInt($('sfxVol').value)),style:$('style').value,musicMode:$('musicMode').value,musicVol:(v=>isNaN(v)?60:clamp(v,0,100))(parseInt($('musicVol').value))});
+const S=()=>({claudeKey:$('claudeKey').value.trim(),claudeModel:$('claudeModel').value,elevenKey:$('elevenKey').value.trim(),elevenModel:$('elevenModel').value,voiceP:$('voiceP').value.trim(),voiceL:$('voiceL').value.trim(),memoria:$('memoria').value,quality:$('quality').value,gap:Math.max(0,parseFloat($('gap').value)||0),sfxOn:$('sfxOn').value==='1',sfxVol:(v=>isNaN(v)?70:clamp(v,0,100))(parseInt($('sfxVol').value)),style:$('style').value,tagsDef:$('tagsDef').value,musicMode:$('musicMode').value,musicVol:(v=>isNaN(v)?60:clamp(v,0,100))(parseInt($('musicVol').value))});
 SET_IDS.forEach(id=>$(id).addEventListener('input',()=>ls.set('rm2_'+id,$(id).value)));
 ['tipo','cant','tema','amb'].forEach(id=>$(id).addEventListener('input',()=>ls.set('rm2c_'+id,$(id).value)));
 $('btnMemReset').onclick=()=>{$('memoria').value=MEMORIA_DEF;ls.set('rm2_memoria',MEMORIA_DEF)};
@@ -1360,7 +1371,7 @@ async function runQueue(onlyIds){
   running=false;setBusy(false);$('stage').style.display='none';setBar(1);
   if(wake){try{wake.release()}catch(e){}}
 }
-function setBusy(b){['btnGuion','btnAuto','btnCont','btnManual'].forEach(i=>$(i).disabled=b)}
+function setBusy(b){['btnGuion','btnAuto','btnCont','btnManual','btnPick'].forEach(i=>$(i).disabled=b);if(b){$('btnFileQueue').disabled=true;$('btnFileGo').disabled=true}else if(typeof refreshFileBtns==='function')refreshFileBtns()}
 async function updPend(){const n=(await allProjects()).filter(p=>p.status!=='listo').length;$('pendN').textContent=n;$('btnCont').disabled=running||!n}
 
 /* =================== acciones de Crear =================== */
@@ -1419,7 +1430,7 @@ async function renderHist(){
     const acts=p.status==='listo'
       ?'<button class="sm" data-a="ver">▶ Ver</button><button class="sm" data-a="dl">⬇ Video</button><button class="sm" data-a="cover">🖼 Portada</button><button class="sm" data-a="copy">📋 Copiar texto FB</button><button class="sm" data-a="share">📤 Compartir</button><button class="sm" data-a="redo">↻ Regrabar</button>'
       :'<button class="sm" data-a="prod" style="background:linear-gradient(135deg,#ff7a45,#ff4f7b)">▶ Producir</button>';
-    return '<div class="card" data-id="'+p.id+'"><div class="proj"><div class="ph">'+img+'</div><div class="pm"><div class="t">'+(p.fav?'★ ':'')+esc(p.titulo)+'</div>'
+    return '<div class="card" data-id="'+p.id+'"><div class="proj"><div class="ph">'+img+'</div><div class="pm"><div class="t">'+(p.fav?'★ ':'')+(p.num?'#'+p.num+' · ':'')+esc(p.titulo)+'</div>'
      +'<span class="tag">'+esc(p.tipo)+'</span><span class="tag">'+esc(p.ambiente)+'</span><span class="tag st-'+p.status+'">'+ST_TXT[p.status]+(p.status==='listo'?' · '+p.dur.toFixed(0)+' s':'')+'</span>'
      +(p.error?'<div class="hint" style="color:var(--bad)">'+esc(p.error)+'</div>':'')
      +'<div class="acts">'+acts+'<button class="sm" data-a="fav">'+(p.fav?'★':'☆')+'</button><button class="sm danger" data-a="del">🗑</button></div></div></div>'
@@ -1471,6 +1482,139 @@ $('btnInstall').onclick=async()=>{if(!installEv)return;installEv.prompt();try{aw
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e));
 $('btnExp').onclick=async()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^rm2c?_/.test(k))o[k]=localStorage.getItem(k)}}catch(e){}await copy(JSON.stringify(o),'Ajustes copiados ✔ (incluyen tus claves)')};
 $('btnImp').onclick=()=>{const t=prompt('Pega aquí los ajustes que copiaste:');if(!t)return;try{const o=JSON.parse(t);let n=0;for(const [k,v] of Object.entries(o))if(/^rm2c?_/.test(k)&&typeof v==='string'){ls.set(k,v);n++}loadSettings();for(const id of ['tipo','cant','tema','amb']){const v=ls.get('rm2c_'+id);if(v!==null)$(id).value=v}toast(n+' ajustes importados ✔')}catch(e){toast('No pude leer esos ajustes')}};
+
+/* =================== guiones desde archivo .txt =================== */
+const EMO_ES={feliz:'happy',contento:'happy',contenta:'happy',alegre:'happy',emocionado:'excited',emocionada:'excited',animado:'excited',animada:'excited',sorprendido:'surprised',sorprendida:'surprised',sorpresa:'surprised',triste:'sad',enojado:'angry',enojada:'angry',molesto:'angry',molesta:'angry',pensando:'thinking',curioso:'thinking',curiosa:'thinking',asustado:'scared',asustada:'scared',miedo:'scared',avergonzado:'embarrassed',avergonzada:'embarrassed',pena:'embarrassed',normal:'neutral'};
+const noAcc=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const emoFrom=s=>{const k=noAcc(s);return EMO[k]?k:(EMO_ES[k]||'')};
+const AMB_WORDS=[['iglesia',/iglesia|pastor|culto|sermon|biblia|dios|oracion|templo|hermano/],['hospital',/doctor|hospital|medic|enferm|paciente|consulta|pastilla/],['oficina',/oficina|jefe|trabajo|reunion|computadora|empleado|sueldo/],['escuela',/escuela|maestr|profesor|clase|tarea|examen|alumno|estudiante/],['cocina',/cocina|comida|receta|sopa|cocinar|hambre|almuerzo|cena|pastel/],['playa',/playa|mar |arena|vacaciones|bikini|nadar|sol /],['campo',/campo|granja|vaca|gallina|caballo|finca|cosecha|pollo/],['calle',/calle|carro|taxi|transito|semaforo|bus|autobus|policia|banco/],['casa',/casa|sofa|suegra|esposa|marido|cama|television|dormir|sala/]];
+function guessAmb(text){const t=noAcc(text)+' ';for(const [a,re] of AMB_WORDS)if(re.test(t))return a;return 'parque'}
+const hashLines=ls_=>{let h=5381;const s=ls_.map(l=>(l.quien||'')+(l.texto||'')).join('|').toLowerCase().replace(/\s+/g,' ');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h};
+async function readTextFile(file){
+  const ab=await file.arrayBuffer(),u=new Uint8Array(ab);
+  if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(ab);
+  if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(ab);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(ab)}catch(e){return new TextDecoder('windows-1252').decode(ab)}
+}
+function parseScripts(raw){
+  const rows=String(raw).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
+  const SEP=/^\s*[-=_*~]{3,}\s*$/,HDR=/^\s*(?:#{1,3}\s*)?(?:(?:guion|guión|chiste|cuento|historia|video|vídeo|script)\s*)?(?:n[º°o.]?\s*)?(\d{1,4})\s*(?:[.):：\-–—]\s*|\s*$)(.*)$/i;
+  const DIAL=/^\s*(?:\d{1,3}\s*[.)]\s*)?(pepe|p|lola|l)\s*(?:\(([^)]{1,30})\)|\[([^\]]{1,30})\])?\s*[:：]\s*(.*)$/i,KEY=/^\s*@([^\s:=]+)\s*[:=]?\s*(.*)$/;
+  const items=[];let cur=null,cont=null,bad=0;
+  const open=(num,title)=>{if(cur)items.push(cur);cur={num:num||0,title:title||'',amb:'',look:'',hook:'',final:'',desc:'',tags:[],comment:'',tipo:'',lines:[]};cont=null};
+  for(const raw of rows){
+    const l=raw.replace(/\s+$/,'');
+    if(!l.trim()){if(cont==='desc'&&cur&&cur.desc)cur.desc+='\n';else cont=cont==='desc'?cont:null;continue}
+    if(/^\s*(\/\/|;;)/.test(l))continue;
+    if(SEP.test(l)){if(cur)items.push(cur);cur=null;cont=null;continue}
+    const d=l.match(DIAL);
+    if(d){
+      if(!cur)open(0,'');
+      let t=d[4].trim(),sfx='';const m=t.match(/\{\s*([^}]{1,20})\}\s*$/);if(m){const k=noAcc(m[1]).replace(/\s+/g,'_');if(LINE_SFX.includes(k)){sfx=k;t=t.replace(m[0],'').trim()}}
+      cur.lines.push({quien:d[1][0].toUpperCase(),texto:t,emo:emoFrom(d[2]||d[3]||''),sfx});cont='dial';continue;
+    }
+    let h=l.match(HDR);if(!h){const m2=l.match(/^\s*#\s*(\d{1,4})\s+(.+)$/);if(m2)h=[l,m2[1],m2[2]]}
+    if(h){const rest=(h[2]||'').trim();if(!DIAL.test(rest)){open(parseInt(h[1],10),rest.replace(/^[#*\-–—:\s]+/,'').trim());continue}}
+    const k=l.match(KEY);
+    if(k){
+      if(!cur)open(0,'');
+      const key=noAcc(k[1]),v=k[2].trim();cont=null;
+      if(['titulo','title','nombre'].includes(key))cur.title=v;
+      else if(['ambiente','escenario','lugar','set'].includes(key))cur.amb=noAcc(v);
+      else if(['look','ropa','vestuario'].includes(key))cur.look=noAcc(v);
+      else if(['gancho','portada','hook'].includes(key))cur.hook=v;
+      else if(['final','cierre'].includes(key))cur.final=noAcc(v).replace(/[\s+]+/g,'_');
+      else if(['descripcion','texto','caption','publicacion'].includes(key)){cur.desc=v;cont='desc'}
+      else if(['hashtags','hashtag','tags','etiquetas'].includes(key))cur.tags=v.split(/[\s,]+/).filter(Boolean);
+      else if(['comentario','comment'].includes(key))cur.comment=v;
+      else if(key==='tipo')cur.tipo=noAcc(v);
+      else if(AMBIENTES.includes(key))cur.amb=key;
+      continue;
+    }
+    if(/^\s*#\s*[^\d\s]/.test(l)){if(!cur)open(0,'');cur.title=l.replace(/^\s*#+\s*/,'').trim();continue}
+    if(cur&&cont==='desc'){cur.desc+=(cur.desc&&!cur.desc.endsWith('\n')?'\n':'')+l.trim();continue}
+    if(cur&&cont==='dial'&&cur.lines.length){cur.lines[cur.lines.length-1].texto+=' '+l.trim();continue}
+  }
+  if(cur)items.push(cur);
+  const ok=items.filter(it=>it.lines.length>=2);bad+=items.length-ok.length;
+  return {items:ok,bad};
+}
+const trimWords=(t,n)=>{const w=String(t).replace(/<break[^>]*>/gi,'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim().split(' ');return w.length>n?w.slice(0,n).join(' ')+'…':w.join(' ')};
+function buildFromImport(it,i,def){
+  const lines=it.lines,txt=lines.map(l=>l.texto).join(' ');
+  const amb=AMBIENTES.includes(it.amb)?it.amb:(def.amb&&def.amb!=='auto'?def.amb:guessAmb(txt));
+  const first=lines[0].texto.replace(/<break[^>]*>/gi,'').replace(/^\s*(pepe|lola)\s*,\s*/i,'').trim(),hook=trimWords(it.hook||((/[?¿!¡]/.test(first)&&first.length>8)?first:(it.title||first)),8).replace(/^([¿¡]?)(\S)/,(m,x,y)=>x+y.toUpperCase());
+  const final=FINALS[it.final]?it.final:(lines.length<=6?'rimshot_risa':lines.length>=9?'aplausos':'risa');
+  const p=mkProject({tipo:['chiste','cuento','vida'].includes(it.tipo)?it.tipo:(lines.length>=9?'cuento':'chiste'),titulo:it.title||('Guion '+(it.num||i+1)),gancho:hook,ambiente:amb,final,look:it.look,
+    lineas:lines.map(l=>({quien:l.quien,texto:l.texto,emocion:l.emo,sfx:l.sfx})),
+    descripcion:it.desc.trim()||(hook+'\n\n¿Y a ti qué te pareció? Cuéntanos en los comentarios 👇 y comparte con alguien que necesite reír 😂'),
+    hashtags:it.tags.length?it.tags:def.tags,comentario:it.comment||'¿Cuál es tu parte favorita? 👇'});
+  p.num=it.num||0;return p;
+}
+function importDefaults(){return {amb:$('amb').value,tags:(S().tagsDef||'').split(/[\s,]+/).filter(Boolean)}}
+async function planImport(text){
+  const res=parseScripts(text),prev=await allProjects(),seen=new Set(prev.map(p=>hashLines(p.lineas))),def=importDefaults(),list=[];let dup=0;
+  res.items.forEach((it,i)=>{const p=buildFromImport(it,i,def),h=hashLines(p.lineas);if(seen.has(h)){dup++;return}seen.add(h);list.push(p)});
+  const chars=list.reduce((a,p)=>a+p.lineas.reduce((x,l)=>x+l.texto.length,0),0);
+  return {list,dup,bad:res.bad,total:res.items.length,mins:Math.round((chars/13+list.length*5)/60)};
+}
+async function importScripts(text){
+  const pl=await planImport(text);let t=Date.now();
+  for(const p of pl.list){p.createdAt=t++;await saveP(p)}
+  log(pl.list.length?'✔ '+pl.list.length+' guion(es) agregados a la cola, en orden.'+(pl.dup?' ('+pl.dup+' repetidos omitidos)':'')+(pl.bad?' ('+pl.bad+' sin diálogo, ignorados)':''):'No hay guiones nuevos para agregar'+(pl.dup?' ('+pl.dup+' ya estaban creados)':'')+'.',pl.list.length?'ok':'bad');
+  renderHist();updPend();return pl.list;
+}
+let loadedFile=null;
+function refreshFileBtns(){const ok=!!(loadedFile&&loadedFile.plan&&loadedFile.plan.list.length);$('btnFileQueue').disabled=!ok;$('btnFileGo').disabled=!ok}
+$('btnPick').onclick=()=>$('fileScripts').click();
+$('fileScripts').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const text=await readTextFile(f),plan=await planImport(text);loadedFile={name:f.name,text,plan};
+    $('fileInfo').innerHTML='📄 <b>'+esc(f.name)+'</b><br>'+(plan.total?plan.total+' guion(es) encontrados · <b>'+plan.list.length+' nuevos</b>'+(plan.dup?' · '+plan.dup+' ya creados (se omiten)':'')+(plan.bad?' · '+plan.bad+' sin diálogo (se ignoran)':'')+(plan.list.length?'<br>Duración aproximada: '+plan.mins+' min de video (se graban en tiempo real).':''):'No encontré guiones. Revisa que cada línea empiece con P: o L:');
+  }catch(err){loadedFile=null;$('fileInfo').textContent='No pude leer el archivo: '+err.message}
+  e.target.value='';refreshFileBtns();
+};
+$('btnFileQueue').onclick=async()=>{if(!loadedFile)return;await importScripts(loadedFile.text);loadedFile=null;$('fileInfo').textContent='Guiones cargados. Elige otro archivo si quieres.';refreshFileBtns()};
+$('btnFileGo').onclick=async()=>{if(!loadedFile)return;await ensureAudio();$('log').textContent='';const ids=(await importScripts(loadedFile.text)).map(p=>p.id);loadedFile=null;$('fileInfo').textContent='Producción en curso…';refreshFileBtns();if(ids.length)await runQueue(ids);$('fileInfo').textContent='Listo. Elige otro archivo si quieres.';updPend()};
+$('btnManual').onclick=async()=>{await importScripts($('manual').value);$('manual').value=''};
+$('btnTemplate').onclick=()=>{
+  const tpl=`// PLANTILLA DE GUIONES · Pepe y Lola
+// Las líneas que empiezan con // son comentarios: la app las ignora.
+// Numera cada guion (1.  2.  Guion 3  ...). Todo lo que empieza con @ es opcional.
+// P: es Pepe y L: es Lola. Entre paréntesis puedes poner la emoción: (sorprendido) (feliz) (triste) (enojado) (pensando) (asustado) (avergonzado) (emocionado)
+// Al final de una línea, entre llaves, un efecto de sonido: {boing} {sorpresa} {golpe} {ding} {pop} {trombone} {grillos} {rimshot} {risa_corta}
+
+1. Los problemas
+@ambiente escuela
+@gancho ¿POR QUÉ ESTABA TRISTE EL LIBRO?
+@final rimshot_risa
+@descripcion 📚 Un chiste clásico que no falla.
+¿Tú también has tenido muchos problemas? Cuéntanos 👇
+@hashtags #Chistes #HumorCristiano #PepeYLola #Risas
+@comentario ¿Quién en tu casa odiaba las matemáticas?
+P: Lola, ¿sabes por qué el libro de matemáticas estaba triste? <break time="1s" />
+L (pensando): No, ¿por qué?
+P (feliz): ¡Porque tenía muchos problemas! {boing}
+L: ¡Ay, Pepe, qué malo eres!
+
+2. La cebra
+L: Pepe, ¿cuál es el animal más antiguo?
+P: Mmm... ¿el dinosaurio?
+L (sorprendida): ¡No! ¡La cebra!
+P: ¿Por qué?
+L (feliz): ¡Porque está en blanco y negro!
+
+3. Mensaje de Dios
+@ambiente iglesia
+@final risa
+L: Pepe, ¿por qué tienes el celular en la mano en pleno culto?
+P: Es que me llegó un mensaje de Dios.
+L (pensando): ¿Ah sí? ¿Y qué decía?
+P: Pepe, <break time="0.6s" /> apaga el teléfono.
+`;
+  dlBlob(new Blob([tpl],{type:'text/plain;charset=utf-8'}),'plantilla_guiones_pepe_y_lola.txt');
+};
+
 window.__t={synth:async(a)=>{const b=await synthMusic(a);return {sr:b.sampleRate,data:Array.from(b.getChannelData(0))}},drawCoverPNG:async(p)=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;drawCover(c.getContext('2d'),1,makeBg(p.ambiente,1080,1920),p);return c.toDataURL('image/jpeg',.8)},mkProject};
 </script>
 </body>
